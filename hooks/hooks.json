@@ -1,0 +1,19 @@
+{
+  "local-handover": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "/usr/bin/python3 /Users/harishraghavendranbalaji/agy-toolkit/hooks/session_start_handover.py",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "/usr/bin/python3 /Users/harishraghavendranbalaji/agy-toolkit/hooks/stop_telemetry.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

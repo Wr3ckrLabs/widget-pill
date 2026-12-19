@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BIN="/Users/harishraghavendranbalaji/agy-toolkit/bin/gemini-hud-bin"
+PLIST="$HOME/Library/LaunchAgents/com.wr3ckrlabs.gemini-hud.plist"
+
+# Guard against running inside restricted terminal sandbox where pgrep/WindowServer/network are blocked
+if ! pgrep -u "$UID" >/dev/null 2>&1; then
+  echo "Error: process list unavailable inside sandbox; run outside sandbox." >&2
+  exit 1
+fi
+
+case "${1:-start}" in
+  start)
+    if pgrep -f "$BIN" >/dev/null 2>&1; then
+      echo "⚡ Gemini HUD is already running (PID $(pgrep -f "$BIN" | head -n1))."
+      exit 0
+    fi
+    nohup "$BIN" >/dev/null 2>&1 &
+    disown || true
+    sleep 0.4
+    echo "⚡ Gemini Right-Edge HUD started (PID $(pgrep -f "$BIN" | head -n1))."
+    ;;
+  stop)
+    if pgrep -f "$BIN" >/dev/null 2>&1; then
+      pkill -f "$BIN"
+      echo "Stopped Gemini HUD."
+    else
+      echo "Gemini HUD is not running."
+    fi
+    ;;
+  restart)
+    "$0" stop || true
+    sleep 0.3
+    "$0" start
+    ;;
+  status)
+    if pgrep -f "$BIN" >/dev/null 2>&1; then
+      echo "⚡ Running (PID $(pgrep -f "$BIN" | head -n1))"
+    else
+      echo "Stopped"
+    fi
+    ;;
+  autostart-on)
+    mkdir -p "$HOME/Library/LaunchAgents"
+    cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.wr3ckrlabs.gemini-hud</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$BIN</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <false/>
+</dict>
+</plist>
+EOF
+    launchctl unload "$PLIST" >/dev/null 2>&1 || true
+    launchctl load "$PLIST"
+    echo "⚡ Enabled Gemini HUD auto-start on macOS login."
+    ;;
+  autostart-off)
+    launchctl unload "$PLIST" >/dev/null 2>&1 || true
+    rm -f "$PLIST"
+    echo "Disabled Gemini HUD auto-start."
+    ;;
+  *)
+    echo "Usage: gemini-hud {start|stop|restart|status|autostart-on|autostart-off}"
+    exit 1
+    ;;
+esac

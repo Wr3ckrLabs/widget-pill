@@ -1,0 +1,11 @@
+# Personal runtime state & telemetry
+state/
+
+# Compiled binary
+bin/gemini-hud-bin
+
+# macOS / Python clutter
+.DS_Store
+__pycache__/
+*.py[cod]
+*.log
